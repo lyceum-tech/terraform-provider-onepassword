@@ -229,6 +229,85 @@ func (c *Client) GetEnvironmentSecrets(ctx context.Context, environmentID string
 	return result, nil
 }
 
+func (c *Client) CreateVault(ctx context.Context, vault *model.Vault, allowAdminsAccess bool) (*model.Vault, error) {
+	created, err := c.sdkClient.Vaults().Create(ctx, sdk.VaultCreateParams{
+		Title:             vault.Name,
+		Description:       &vault.Description,
+		AllowAdminsAccess: &allowAdminsAccess,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to create vault using sdk: %w", err)
+	}
+
+	return c.GetVault(ctx, created.ID)
+}
+
+func (c *Client) UpdateVault(ctx context.Context, vault *model.Vault) (*model.Vault, error) {
+	_, err := c.sdkClient.Vaults().Update(ctx, vault.ID, sdk.VaultUpdateParams{
+		Title:       &vault.Name,
+		Description: &vault.Description,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to update vault using sdk: %w", err)
+	}
+
+	return c.GetVault(ctx, vault.ID)
+}
+
+func (c *Client) DeleteVault(ctx context.Context, uuid string) error {
+	if err := c.sdkClient.Vaults().Delete(ctx, uuid); err != nil {
+		return fmt.Errorf("failed to delete vault using sdk: %w", err)
+	}
+
+	return nil
+}
+
+func (c *Client) GetVaultGroupPermissions(ctx context.Context, vaultUuid, groupUuid string) (uint32, bool, error) {
+	accessors := true
+	vault, err := c.sdkClient.Vaults().Get(ctx, vaultUuid, sdk.VaultGetParams{Accessors: &accessors})
+	if err != nil {
+		return 0, false, fmt.Errorf("failed to get vault access using sdk: %w", err)
+	}
+
+	for _, access := range vault.Access {
+		if access.AccessorType == sdk.VaultAccessorTypeGroup && access.AccessorUuid == groupUuid {
+			return access.Permissions, true, nil
+		}
+	}
+
+	return 0, false, nil
+}
+
+func (c *Client) GrantVaultGroupPermissions(ctx context.Context, vaultUuid, groupUuid string, permissions uint32) error {
+	err := c.sdkClient.Vaults().GrantGroupPermissions(ctx, vaultUuid, []sdk.GroupAccess{
+		{GroupID: groupUuid, Permissions: permissions},
+	})
+	if err != nil {
+		return fmt.Errorf("failed to grant vault access using sdk: %w", err)
+	}
+
+	return nil
+}
+
+func (c *Client) UpdateVaultGroupPermissions(ctx context.Context, vaultUuid, groupUuid string, permissions uint32) error {
+	err := c.sdkClient.Vaults().UpdateGroupPermissions(ctx, []sdk.GroupVaultAccess{
+		{VaultID: vaultUuid, GroupID: groupUuid, Permissions: permissions},
+	})
+	if err != nil {
+		return fmt.Errorf("failed to update vault access using sdk: %w", err)
+	}
+
+	return nil
+}
+
+func (c *Client) RevokeVaultGroupPermissions(ctx context.Context, vaultUuid, groupUuid string) error {
+	if err := c.sdkClient.Vaults().RevokeGroupPermissions(ctx, vaultUuid, groupUuid); err != nil {
+		return fmt.Errorf("failed to revoke vault access using sdk: %w", err)
+	}
+
+	return nil
+}
+
 func NewClient(ctx context.Context, config SDKConfig) (*Client, error) {
 	var sdkClient *sdk.Client
 	var err error

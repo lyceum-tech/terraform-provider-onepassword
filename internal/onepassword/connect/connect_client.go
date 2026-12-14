@@ -265,6 +265,36 @@ func (c *Client) GetEnvironmentSecrets(_ context.Context, _ string) ([]model.Env
 	return nil, fmt.Errorf("1Password Environments are only supported when using service account or desktop app authentication; they are not available with 1Password Connect")
 }
 
+var errVaultManagementNotSupported = fmt.Errorf("managing vaults and vault access is only supported when using service account or desktop app authentication; it is not available with 1Password Connect")
+
+func (c *Client) CreateVault(_ context.Context, _ *model.Vault, _ bool) (*model.Vault, error) {
+	return nil, errVaultManagementNotSupported
+}
+
+func (c *Client) UpdateVault(_ context.Context, _ *model.Vault) (*model.Vault, error) {
+	return nil, errVaultManagementNotSupported
+}
+
+func (c *Client) DeleteVault(_ context.Context, _ string) error {
+	return errVaultManagementNotSupported
+}
+
+func (c *Client) GetVaultGroupPermissions(_ context.Context, _, _ string) (uint32, bool, error) {
+	return 0, false, errVaultManagementNotSupported
+}
+
+func (c *Client) GrantVaultGroupPermissions(_ context.Context, _, _ string, _ uint32) error {
+	return errVaultManagementNotSupported
+}
+
+func (c *Client) UpdateVaultGroupPermissions(_ context.Context, _, _ string, _ uint32) error {
+	return errVaultManagementNotSupported
+}
+
+func (c *Client) RevokeVaultGroupPermissions(_ context.Context, _, _ string) error {
+	return errVaultManagementNotSupported
+}
+
 func (c *Client) GetFileContent(_ context.Context, file *model.ItemFile, itemUUID, vaultUUID string) ([]byte, error) {
 	connectFile := &onepassword.File{
 		ID:          file.ID,

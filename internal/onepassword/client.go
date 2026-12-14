@@ -21,6 +21,14 @@ type Client interface {
 	GetFileContent(ctx context.Context, file *model.ItemFile, itemUUid, vaultUuid string) ([]byte, error)
 	// GetEnvironmentSecrets reads secrets from a 1Password Environment. Only supported when using the 1Password SDK (service account or desktop app); not supported with 1Password Connect.
 	GetEnvironmentSecrets(ctx context.Context, environmentID string) ([]model.EnvironmentSecret, error)
+	// The vault and vault access methods below are only supported when using the 1Password SDK (service account or desktop app); not supported with 1Password Connect.
+	CreateVault(ctx context.Context, vault *model.Vault, allowAdminsAccess bool) (*model.Vault, error)
+	UpdateVault(ctx context.Context, vault *model.Vault) (*model.Vault, error)
+	DeleteVault(ctx context.Context, uuid string) error
+	GetVaultGroupPermissions(ctx context.Context, vaultUuid, groupUuid string) (permissions uint32, found bool, err error)
+	GrantVaultGroupPermissions(ctx context.Context, vaultUuid, groupUuid string, permissions uint32) error
+	UpdateVaultGroupPermissions(ctx context.Context, vaultUuid, groupUuid string, permissions uint32) error
+	RevokeVaultGroupPermissions(ctx context.Context, vaultUuid, groupUuid string) error
 }
 
 type ClientConfig struct {
